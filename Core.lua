@@ -191,6 +191,31 @@ local function playerIsHere()
   end
   return false
 end
+-- idle: no input for db.idleUnlock seconds while the camera is locked (out
+-- of combat) frees the cursor, the same "away" state as switching apps.
+-- catches what the frame rate can't: Mission Control keeps the game the
+-- active app (no background cap), and walking away from the keyboard.
+-- input = mouse movement (GetCursorDelta reports it while the camera is
+-- locked), turning, moving, casting, modifiers, clicks, movement keys.
+local idleFor, lastFacing = 0, nil
+function ns.NoteActivity() idleFor = 0 end
+local function sawActivity()
+  if GetCursorDelta then
+    local dx, dy = GetCursorDelta()
+    if (dx and dx ~= 0) or (dy and dy ~= 0) then return true end
+  end
+  local f = GetPlayerFacing and GetPlayerFacing()
+  if f and not ns.IsSecret(f) then
+    local turned = lastFacing and math.abs(f - lastFacing) > 0.0005
+    lastFacing = f
+    if turned then return true end
+  end
+  local spd = GetUnitSpeed and GetUnitSpeed("player")
+  if spd and not ns.IsSecret(spd) and spd > 0 then return true end
+  if IsModifierKeyDown and IsModifierKeyDown() then return true end
+  return false
+end
+
 local function feedFrame(elapsed)
   local db = ns.db
   if not (db and db.unlockOnFocusLoss) or inLoadingScreen or GetTime() < suppressUntil then
@@ -205,6 +230,21 @@ local function feedFrame(elapsed)
   -- the whole desktop, so the only trigger is the frame rate again.)
 
   if focusLost and not sawInput and playerIsHere() then sawInput = true end
+
+  local idleLimit = db.idleUnlock or 0
+  if idleLimit > 0 and not focusLost and IsMouselooking() and not InCombatLockdown() then
+    if sawActivity() or playerIsHere() then
+      idleFor = 0
+    else
+      idleFor = idleFor + elapsed
+      if idleFor >= idleLimit then
+        idleFor = 0
+        lostAway(string.format("no input for %ds", idleLimit))
+      end
+    end
+  else
+    idleFor = 0
+  end
 
   if elapsed >= frameLimit then
     fastFor = 0
@@ -233,7 +273,7 @@ end
 -- frames have been slow, and whether focus counts as lost
 ns.FocusDebug = function()
   local fps = GetFramerate and GetFramerate() or 0
-  return math.floor(fps + 0.5), math.floor(1 / frameLimit + 0.5), slowFor, focusLost, lostBy
+  return math.floor(fps + 0.5), math.floor(1 / frameLimit + 0.5), slowFor, focusLost, lostBy, idleFor
 end
 ns.SetLoadingScreen = function(v) inLoadingScreen = v end
 ns.SuppressFocusFor = function(sec) suppressUntil = GetTime() + (sec or 3) end
@@ -673,6 +713,7 @@ local defaults = {
   focusFpsThreshold  = 0,          -- 0 = auto-derive from maxfpsbk; else absolute FPS
   focusDwell         = 0.5,        -- seconds of background-speed frames before we call it focus-lost
   manageBackgroundFps = true,      -- set the background fps cap to 8 so focus loss is detectable
+  idleUnlock   = 20,               -- free the cursor after this many seconds with no input (0 = off)
   cursorReturn = "game",           -- cursor when the camera lets go: game | stay
   lockKey            = "SHIFT-TAB", -- grab look-at mob as hard target ("" = unbound)
   focusKey           = "CTRL-TAB",  -- set focus to target/look-at ("" = unbound)
@@ -882,6 +923,9 @@ function handlers:PLAYER_LOGOUT()
   end
 end
 
+-- casting from a keybind while standing still is input too
+function handlers:UNIT_SPELLCAST_SENT(_, unit) if unit == "player" then ns.NoteActivity() end end
+
 function handlers:LOADING_SCREEN_ENABLED()  ns.SetLoadingScreen(true)  end
 function handlers:LOADING_SCREEN_DISABLED() ns.SetLoadingScreen(false); ns.SuppressFocusFor(3) end
 function handlers:PLAYER_ENTERING_WORLD()   ns.SetLoadingScreen(false); ns.SuppressFocusFor(3) end
@@ -891,6 +935,7 @@ ev:SetScript("OnEvent", function(self, event, ...)
 end)
 ev:RegisterEvent("ADDON_LOADED")
 ev:RegisterEvent("PLAYER_LOGIN")
+ev:RegisterEvent("UNIT_SPELLCAST_SENT")
 ev:RegisterEvent("PLAYER_REGEN_ENABLED")
 ev:RegisterEvent("PLAYER_ENTERING_WORLD")
 ev:RegisterEvent("PLAYER_LOGOUT")
@@ -978,6 +1023,15 @@ SlashCmdList["CTPI"] = function(msg)
     ns.ForceReconcile()
     p("unlock cursor on focus loss " .. (db.unlockOnFocusLoss and "on" or "off")
       .. " |cFF888888(windowed/borderless only, ~" .. tostring(db.focusDwell or 0.5) .. "s lag)|r")
+
+  elseif cmd == "idle" then
+    local n = tonumber(rest)
+    if n and n >= 0 then
+      db.idleUnlock = n
+      p("free the cursor after " .. (n == 0 and "never (off)" or (n .. "s with no input")))
+    else
+      p("usage: /ctpi idle <seconds>  (0 = off, now " .. tostring(db.idleUnlock or 0) .. ")")
+    end
 
   elseif cmd == "focusfps" and rest ~= "" then
     local n = tonumber(rest)

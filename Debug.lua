@@ -99,9 +99,10 @@ local function stateText()
   add("CTPI", yn(db.enabled, "on", "OFF") .. "   mouselook " .. yn(IsMouselooking())
     .. "   cursor " .. (free and ("|cFFff8800free|r: " .. why) or "|cFF66dd88locked|r"))
   if ns.FocusDebug then
-    local fps, thr, slow, lost, by = ns.FocusDebug()
-    add("focus", string.format("%s   fps %d (bg below %d)   slow for %.2fs",
-      lost and ("|cFFff8800AWAY|r (" .. tostring(by) .. ")") or "|cFF66dd88here|r", fps, thr, slow))
+    local fps, thr, slow, lost, by, idle = ns.FocusDebug()
+    add("focus", string.format("%s   fps %d (bg below %d)   slow for %.2fs   idle %.0fs / %s",
+      lost and ("|cFFff8800AWAY|r (" .. tostring(by) .. ")") or "|cFF66dd88here|r", fps, thr, slow,
+      idle or 0, (db.idleUnlock or 0) > 0 and (tostring(db.idleUnlock) .. "s") or "off"))
   end
   add("combat", yn(InCombatLockdown()) .. "   stealth " .. yn((ns.PlayerStealthed())) .. "   form "
     .. tostring(plain(GetShapeshiftForm and GetShapeshiftForm())))

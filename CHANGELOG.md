@@ -31,6 +31,12 @@
   default): your Target Nearest Enemy key unlocks a locked target, and
   otherwise targets what's under the reticle (or the nearest enemy when
   you're looking at nothing). It flips mid-combat along with the lock.
+- **Free the cursor when idle** (quick menu, `/ctpi idle <seconds>`,
+  default 20s): with the camera locked and no input for that long (mouse
+  movement, turning, moving, casting, keys, clicks), out of combat, the
+  cursor frees, and a click or movement key locks it again. Catches Mission
+  Control (the game stays the active app there, so the frame-rate check
+  never fires) and stepping away from the keyboard.
 - **Switching apps:** coming back no longer re-grabs the mouse on frame rate
   alone (it could grab it while another app was still in front). The camera
   re-locks once you click or press a movement key in the game window, and

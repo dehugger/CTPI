@@ -58,6 +58,8 @@ local ROWS = {
   { label = "CTPI enabled",
     get = function() return ns.db.enabled end,
     set = function() SlashCmdList["CTPI"]("toggle") end },
+  { label = "Free cursor when idle", path = "idleUnlock",
+    cycle = { { 0, "Off" }, { 10, "10s" }, { 20, "20s" }, { 30, "30s" }, { 60, "60s" } } },
   { label = "Cursor reappears", path = "cursorReturn",
     after = function() if ns.ApplyCursorReturn then ns.ApplyCursorReturn() end end,
     cycle = { { "game", "Game default" }, { "stay", "Where it was" } } },
