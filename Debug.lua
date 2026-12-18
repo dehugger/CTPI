@@ -57,6 +57,11 @@ local CLICK_NAMES = {
   CTPITabLockButton     = "target what you look at",
   CTPITabUnlockButton   = "clear target",
   CTPIRadialOpenButton  = "open radial",
+  CTPIPingButton        = "ping what you look at",
+  CTPIPingAttackButton  = "ping attack on what you look at",
+  CTPIPingWarningButton = "ping warning on what you look at",
+  CTPIPingOnMyWayButton = "ping on my way to what you look at",
+  CTPIPingAssistButton  = "ping assist on what you look at",
 }
 local function bindingName(key)
   local a = GetBindingAction and GetBindingAction(key, true)
@@ -128,6 +133,15 @@ local function stateText()
   add("shift-clicks", bindingName("SHIFT-BUTTON1") .. "  /  " .. bindingName("SHIFT-BUTTON2"))
   local tk = ns.TabKeys and ns.TabKeys()
   if tk then add(tk, bindingName(tk)) end
+  local pk = ns.PingKeys and ns.PingKeys()
+  if pk then
+    local keys = {}
+    for k in pairs(pk) do keys[#keys + 1] = k end
+    table.sort(keys)
+    add("ping keys", #keys > 0 and (table.concat(keys, ", ") .. " -> reticle") or "none bound")
+  else
+    add("ping keys", "game's own wheel")
+  end
   local aim = CTPIAimHeader and CTPIAimHeader:GetAttribute("state-aim")
   add("aim driver", (ns.AimHeaderActive and ns.AimHeaderActive()) and tostring(aim)
     or ("|cFF888888off|r" .. (ns.secureAimOK and "" or " (secure path unavailable)")))

@@ -713,6 +713,7 @@ local defaults = {
   focusFpsThreshold  = 0,          -- 0 = auto-derive from maxfpsbk; else absolute FPS
   focusDwell         = 0.5,        -- seconds of background-speed frames before we call it focus-lost
   manageBackgroundFps = true,      -- set the background fps cap to 8 so focus loss is detectable
+  reticlePing  = true,             -- ping keys ping what's under the reticle while the camera is locked
   idleUnlock   = 20,               -- free the cursor after this many seconds with no input (0 = off)
   cursorReturn = "game",           -- cursor when the camera lets go: game | stay
   lockKey            = "SHIFT-TAB", -- grab look-at mob as hard target ("" = unbound)
@@ -1023,6 +1024,12 @@ SlashCmdList["CTPI"] = function(msg)
     ns.ForceReconcile()
     p("unlock cursor on focus loss " .. (db.unlockOnFocusLoss and "on" or "off")
       .. " |cFF888888(windowed/borderless only, ~" .. tostring(db.focusDwell or 0.5) .. "s lag)|r")
+
+  elseif cmd == "ping" then
+    if InCombatLockdown() then p("can't change that in combat"); return end
+    db.reticlePing = not (db.reticlePing ~= false)
+    ns.RefreshBindings()
+    p("ping what you look at (camera locked): " .. (db.reticlePing and "on" or "off"))
 
   elseif cmd == "idle" then
     local n = tonumber(rest)

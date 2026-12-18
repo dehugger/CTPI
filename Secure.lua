@@ -512,6 +512,48 @@ local driverOn, hOff, hAuto, hRight, hHard, hEnemy, hFriend = false, nil, nil, n
 local driverText, hTab
 -- the keys on "Target Nearest Enemy" (cached: once Tab is overridden the
 -- lookup may stop finding it)
+-- ---------------------------------------------------------------------
+-- Pings while the camera is locked (db.reticlePing). The game's ping keys
+-- aim at the mouse cursor, which is hidden and parked somewhere while the
+-- camera is locked, so pings land in the wrong spot. While locked, CTPI
+-- takes over the keys you have on the ping wheel and the direct pings and
+-- sends /ping at what's under the reticle (the "mouseover" while locked),
+-- then the soft target in front of you, then your target. Looking at
+-- nothing pings nothing. /ping is a secure command, so it works in combat.
+-- The keys go back to the game's own wheel whenever the cursor is free.
+-- ---------------------------------------------------------------------
+local PING_COMMANDS = {
+  TOGGLEPINGLISTENER = { btn = "CTPIPingButton",        kind = "" },   -- contextual
+  PINGATTACK         = { btn = "CTPIPingAttackButton",  kind = "1" },
+  PINGWARNING        = { btn = "CTPIPingWarningButton", kind = "2" },
+  PINGONMYWAY        = { btn = "CTPIPingOnMyWayButton", kind = "3" },
+  PINGASSIST         = { btn = "CTPIPingAssistButton",  kind = "4" },
+}
+local PING_UNITS = { "mouseover", "softenemy", "softfriend", "softinteract", "target" }
+for _, info in pairs(PING_COMMANDS) do
+  local parts = {}
+  for _, u in ipairs(PING_UNITS) do parts[#parts + 1] = "[@" .. u .. ",exists] " .. info.kind end
+  local b = CreateFrame("Button", info.btn, UIParent, "SecureActionButtonTemplate")
+  b:RegisterForClicks("AnyUp", "AnyDown")
+  b:SetAttribute("type", "macro")
+  b:SetAttribute("macrotext", "/ping " .. table.concat(parts, "; "))
+end
+
+-- key -> button for the ping keys CTPI has taken over. read from your own
+-- bindings only while CTPI holds none of them (once overridden, the lookup
+-- can stop finding them), and dropped every time the keys are given back.
+local pingMap = nil
+local function readPingKeys()
+  local out = {}
+  for cmd, info in pairs(PING_COMMANDS) do
+    local k1, k2 = GetBindingKey(cmd)
+    if k1 and k1 ~= "" then out[k1] = info.btn end
+    if k2 and k2 ~= "" then out[k2] = info.btn end
+  end
+  return out
+end
+function ns.PingKeys() return pingMap end
+
 local tabKeys = {}
 local function refreshTabKeys()
   local k1, k2 = GetBindingKey("TARGETNEARESTENEMY")
@@ -631,6 +673,14 @@ function ns.ApplyClickBindings()
     if v == "RADIAL" and ns.RadialClickKey() ~= key then t = nil end   -- radial off, or the other one has it
     if t then setClick(key, t[1], t[2]) else setClick(key, nil) end
   end
+  -- pings: what's under the reticle
+  if db.enabled and db.reticlePing ~= false then
+    pingMap = pingMap or readPingKeys()
+    for key, btn in pairs(pingMap) do setClick(key, "C", btn) end
+  elseif pingMap then
+    for key in pairs(pingMap) do setClick(key, nil) end
+    pingMap = nil
+  end
 end
 
 -- polled from the reconcile loop (Core.lua) and on mouseover / soft-target
@@ -673,6 +723,10 @@ function ns.RemoveClickBindings()
     if not (db and db.enabled and db[path] == "FREECURSOR" and ns.freeCursorHeld) then
       setClick(key, nil)
     end
+  end
+  if pingMap then                             -- the game's own ping wheel again
+    for key in pairs(pingMap) do setClick(key, nil) end
+    pingMap = nil
   end
   if driverOn then headerSync(true, false) end
 end

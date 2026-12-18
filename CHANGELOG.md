@@ -31,6 +31,13 @@
   default): your Target Nearest Enemy key unlocks a locked target, and
   otherwise targets what's under the reticle (or the nearest enemy when
   you're looking at nothing). It flips mid-combat along with the lock.
+- **Pings work with the camera locked** (quick menu "Ping what you look at",
+  `/ctpi ping`, on by default): the game aims pings at the mouse cursor,
+  which is hidden and parked somewhere while the camera is locked. While
+  locked, your ping wheel key pings what's under the reticle (falling back to
+  the soft target in front of you, then your target), and the direct ping
+  keys (attack, warning, on my way, assist) do the same with their type.
+  Works in combat. With the cursor free the keys are the game's own again.
 - **Free the cursor when idle** (quick menu, `/ctpi idle <seconds>`,
   default 20s): with the camera locked and no input for that long (mouse
   movement, turning, moving, casting, keys, clicks), out of combat, the

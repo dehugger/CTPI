@@ -111,6 +111,7 @@ toggle, free cursor, quick menu. The setup can set these for you.
 /ctpi menu                quick toggles
 /ctpi toggle              master on / off
 /ctpi radial              radial menu on / off
+/ctpi ping                ping keys ping what you look at while the camera is locked
 /ctpi idle <seconds>      free the cursor after this long with no input (0 = off)
 /ctpi tab                 Tab unlocks a locked target, else targets what you look at
 /ctpi reticle [undo]      put the reticle-cast macros on your bars (undo: spells back)
